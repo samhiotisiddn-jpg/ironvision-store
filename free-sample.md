@@ -1,29 +1,25 @@
 # FREE SAMPLE — AUTONOMOUS AGENT FIELD MANUAL
-*Sections 1-2 of the Mega-Pack. Full pack: https://samhiotisiddn-jpg.github.io/ironvision-store/
 
-## 1. The quoted-heredoc rule (the #1 script killer)
-Every bash deployment failure in a real Termux stack traces to unquoted heredocs.
-`$(date)`, backticks and `$VARS` get eaten by bash before your file is written.
+A standalone historical technical sample from IronVision Nexus. This sample is free; it is not the Sovereign Node Blueprint paid download, nor an offer for an unverified Agent Mega-Pack.
 
-WRONG:
-```
-cat > agent.js <<EOF
-const t = `tick ${Date.now()}`;
-EOF
-```
+## 1. Quoted heredocs
 
-RIGHT — quote the delimiter, always:
-```
+When creating a source file from a shell script, an unquoted heredoc can expand variables, command substitutions and backticks before the file is written. That can alter the intended source. Quote the delimiter when the file content must remain literal.
+
+```bash
 cat > agent.js <<'JSEOF'
 const t = `tick ${Date.now()}`;
 JSEOF
 ```
-Nothing inside expands. Pick a delimiter that never appears in the payload.
+
+Choose a delimiter that does not appear alone on a line inside the body. Check the resulting file and syntax before launching it. If substitution is intentional, handle it deliberately rather than relying on accidental expansion.
 
 ## 2. Termux ground rules
-- Never use `/tmp`. It does not exist. Use `$HOME/tmp` or `$PREFIX/tmp`.
-- Never depend on `jq`. Parse JSON in node/python instead.
-- PM2 gets OOM-killed (signal 9) on 4GB devices. Use nohup + a watchdog loop.
-- node 18+ has global `fetch`. You do not need axios or node-fetch.
-- Never use eosjs@22+ constructors from old tutorials; raw HTTPS RPC calls survive upgrades.
 
+- Use a private, writable workspace under your app home; check the installed temporary directory with `printf '%s\n' "$TMPDIR"` rather than assuming Linux paths exist.
+- Confirm dependencies and their versions before running scripts. Python's standard library can parse JSON without requiring a separate CLI utility.
+- Android may suspend or terminate background processes. Test recovery and investigate repeated failure instead of blindly restarting services.
+- Modern Node versions may expose global `fetch`; confirm the runtime version and handle timeouts, errors and retries explicitly.
+- Keep credentials and customer data out of source files and public logs.
+
+For project information and the current separate Sovereign Node Blueprint listing, see the [IronVision Nexus profile](https://github.com/samhiotisiddn-jpg).

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaign Review Lab | IronVision Nexus</title>
+<meta name="description" content="A browser-local educational worksheet for comparing aggregate campaign placements and revenue outcomes. No personal data, tracking pixels or signup.">
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#143044;background:#edf4f6;line-height:1.55;--navy:#11243b;--teal:#006d77;--border:#ccdce1}
+*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:0 auto;padding:28px 20px 64px}header{background:var(--navy);color:white;padding:32px;border-radius:18px}h1{font-size:clamp(1.9rem,5vw,3.1rem);margin:6px 0}h2{line-height:1.2;font-size:1.35rem;margin-top:0}h3{font-size:1.05rem}.eyebrow{text-transform:uppercase;font-size:.87rem;color:#95e6df;letter-spacing:.12em;font-weight:700}.tag{display:inline-block;padding:6px 12px;border-radius:8px;background:#d6eee9;color:#095a60;font-weight:700;font-size:.87rem}header p{max-width:680px;color:#e4f1f6;margin:10px 0 0}section{padding:22px;border:1px solid var(--border);border-radius:14px;background:white;margin-top:20px}p{margin:9px 0}label{font-weight:650;display:block;margin-top:12px}textarea{width:100%;min-height:195px;resize:vertical;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;padding:12px;border:1px solid #91adb5;border-radius:8px;background:#f6fafb;color:#173243}button{font:inherit;font-weight:700;border-radius:9px;padding:11px 17px;background:var(--teal);border:1px solid var(--teal);color:white;cursor:pointer;min-height:44px}button.alt{background:white;color:var(--teal)}button:hover{filter:brightness(.95)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e0a32f;outline-offset:3px}.controls{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.check{display:flex;gap:9px;align-items:flex-start;font-weight:500}.check input{width:19px;height:19px;flex:none;margin-top:3px}.table-wrap{overflow:auto;margin-top:14px;border:1px solid var(--border);border-radius:10px}table{width:100%;border-collapse:collapse;min-width:500px}th,td{padding:12px;text-align:left;border-bottom:1px solid #d9e4e6}th{background:#e7f2f1}td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}tr:last-child td{border:0}.subtle{color:#4c6471;font-size:.93rem}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.metric{background:#f2f8f9;padding:15px;border-radius:10px}.metric span{display:block;font-size:.88rem;color:#45636f}.metric strong{font-size:1.5rem;font-variant-numeric:tabular-nums}.notice{padding:12px 15px;background:#eef8f6;border-left:4px solid var(--teal);border-radius:5px}.error{color:#8b1717;font-weight:700}.formrow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.formrow input{width:100%;font:inherit;padding:9px;border:1px solid #91adb5;border-radius:8px;min-height:44px}footer{font-size:.87rem;color:#4b6571;margin-top:24px}a{color:#006d77}code{overflow-wrap:anywhere}strong.out{font-size:1.25rem;color:#006d77}@media(max-width:650px){main{padding:12px}header{padding:22px}section{padding:16px}.metrics,.formrow{grid-template-columns:1fr}.controls button{width:100%}}@media print{body{background:white}header{color:black;background:white;border:1px solid #bbb}.eyebrow,header p{color:black}button,textarea,.check{display:none}section{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">IronVision Nexus · Open technical worksheet</div><h1>Campaign Review Lab</h1><p>Compare two placements using aggregate campaign data, actual receipts and costs. This educational tool runs entirely in your browser. No signup, cookies, local storage, analytics requests or personal-information input. The worksheet does not transmit what you enter; the hosting provider may log the initial page request for security.</p></header>
+<section aria-labelledby="data-title">
+<h2 id="data-title">1. Compare measured outcomes</h2>
+<span class="tag" id="mode">Synthetic example — not customer results</span>
+<p>Paste aggregate rows for comparable blocks such as week or time window. Use non-personal block codes. The template accepts only ten fields; leave unobserved counts or costs blank. All monetary entries are in AUD cents. Checkout sessions and redirect requests are not unique people.</p>
+<label for="csv">Campaign aggregate CSV</label><textarea id="csv" spellcheck="false" aria-describedby="csvHelp"></textarea>
+<div class="subtle" id="csvHelp">Use exactly <code>block,placement,requests,sessions,paid,gross_cents,fees_cents,refunds_cents,delivery_cents,campaign_cents</code>. A row represents one placement within one block. Use the same measurement period, currency and definitions. Do not paste customer details, device IDs or raw visit logs.</div>
+<label class="check"><input type="checkbox" id="randomized"> I actually preassigned independent randomized A/B swaps within comparable paired blocks, with equal observation windows and no spillover. This enables an optional sign-flip test; leave unchecked if observational.</label>
+<div class="controls"><button id="calculate">Calculate report</button><button class="alt" id="example">Reset synthetic example</button><button class="alt" id="clear">Clear input</button></div>
+<div id="status" role="status" aria-live="polite"></div>
+<div id="output" hidden>
+<div class="table-wrap"><table><thead><tr><th scope="col">Metric</th><th scope="col">Placement A</th><th scope="col">Placement B</th></tr></thead><tbody id="table"></tbody></table></div>
+<h3>Matched-block comparison</h3>
+<div class="metrics"><div class="metric"><span>Complete pairs</span><strong id="pairs"></strong></div><div class="metric"><span>Mean A minus B paid orders / block</span><strong id="difference"></strong></div><div class="metric"><span>Randomization p-value</span><strong id="p-value"></strong></div></div>
+<div id="inference" class="notice"></div>
+<p class="subtle">Gross receipts are not payouts or profit. Observed request counts can include repeats, bots and staff activity. Ratios describe the supplied data; a difference alone does not establish causal lift. If refunds for older orders occur in this period, reconcile them separately.</p>
+</div>
+</section>
+<section aria-labelledby="break-title">
+<h2 id="break-title">2. Estimate campaign break-even</h2>
+<p>Use the real quoted pilot fee, any additional campaign costs and incremental contribution per additional fulfilled order (not sale price). This is a sensitivity calculation, not a prediction or observed revenue.</p>
+<div class="formrow"><label for="fee">Pilot fee (AUD)<input id="fee" type="number" min="0" step="0.01" value="299"></label><label for="extra">Extra campaign cost (AUD)<input id="extra" type="number" min="0" step="0.01" value="0"></label><label for="margin">Contribution per incremental order (AUD)<input id="margin" type="number" min="0" step="0.01" value="60"></label></div>
+<div class="controls"><button id="be-calc">Estimate break-even</button></div>
+<div class="notice" id="be-result" role="status" aria-live="polite"></div>
+</section>
+<section><h2>3. Interpret, then act</h2><ul><li>Define placements and success criteria before the campaign and maintain consistent costs and destinations.</li><li>Use checkout sessions and paid events from the authorized merchant, not unverified QR scans.</li><li>Prefer repeatable experiments over casual comparison, and show missing data explicitly.</li><li>Keep the original data with its authorized owner. This worksheet receives only aggregate input.</li></ul></section>
+<footer>Educational, not a customer case study or guarantee. No financial or legal advisory service. Built for privacy-preserving aggregate analysis.</footer>
+</main>
+<script>
+// Browser-only aggregate campaign analysis. No network/storage/identifiers.
+const COLUMNS=['block','placement','requests','sessions','paid','gross_cents','fees_cents','refunds_cents','delivery_cents','campaign_cents'];
+const MAX_ROWS=400;
+const num=(v,k)=>{
+ if(v==='')return null;
+ if(!/^\d{1,10}$/.test(v))throw new Error(k+' must be a nonnegative integer or blank (unknown)');
+ const n=Number(v);if(!Number.isSafeInteger(n))throw new Error('Invalid '+k);return n;
+};
+function parseCsv(input){
+ if(typeof input!=='string'||input.length>150000)throw new Error('CSV is missing or too large');
+ const lines=input.trim().split(/\r?\n/).filter(x=>x.trim());
+ if(lines.length<2||lines.length>MAX_ROWS+1)throw new Error('Provide 1–400 aggregate rows');
+ const head=lines.shift().split(',').map(x=>x.trim());
+ if(head.join(',')!==COLUMNS.join(','))throw new Error('Use exactly the displayed aggregate columns; no extra data');
+ const seen=new Set(),rows=[];
+ for(const line of lines){
+  const vals=line.split(',').map(x=>x.trim());
+  if(vals.length!==COLUMNS.length)throw new Error('Invalid column count');
+  let [block,placement,...rest]=vals;
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(block))throw new Error('Invalid block code; use non-personal labels');
+  if(!['A','B'].includes(placement))throw new Error('Placement must be A or B');
+  let key=block+'|'+placement;if(seen.has(key))throw new Error('Duplicate block/placement row');seen.add(key);
+  let r={block,placement};for(let i=0;i<rest.length;i++)r[COLUMNS[i+2]]=num(rest[i],COLUMNS[i+2]);
+  if(r.paid!==null&&r.sessions!==null&&r.paid>r.sessions)throw new Error('Paid sessions exceed all sessions');
+  if(r.gross_cents!==null&&r.paid===0&&r.gross_cents>0)throw new Error('Gross cannot be nonzero with zero paid sessions');
+  if(r.refunds_cents!==null&&r.gross_cents!==null&&r.refunds_cents>r.gross_cents)throw new Error('Refunds exceed gross in same-period reconciled cohort; separate historical refunds');
+  rows.push(r);
+ }
+ return rows;
+}
+const sum=(rows,k)=>rows.length&&rows.every(r=>r[k]!==null&&r[k]!==undefined)?rows.reduce((s,r)=>s+r[k],0):null;
+const ratio=(a,b)=>a===null||b===null||!b?null:100*a/b;
+function aggregate(rows){
+ const out={};
+ for(const p of ['A','B']){
+  const rr=rows.filter(r=>r.placement===p),x={rows:rr.length};
+  for(const k of COLUMNS.slice(2))x[k]=sum(rr,k);
+  x.paid_per_session=ratio(x.paid,x.sessions);
+  x.paid_per_request=ratio(x.paid,x.requests);
+  const costKeys=['fees_cents','refunds_cents','delivery_cents','campaign_cents'];
+  x.contribution_cents=x.gross_cents===null||costKeys.some(k=>x[k]===null)?null:x.gross_cents-costKeys.reduce((a,k)=>a+x[k],0);
+  out[p]=x;
+ }
+ return out;
+}
+function pairedAnalysis(rows,randomized){
+ const pairs=new Map();
+ for(const r of rows){
+  if(!pairs.has(r.block))pairs.set(r.block,{});
+  pairs.get(r.block)[r.placement]=r.paid;
+ }
+ const values=[];
+ for(const p of pairs.values())if(Number.isInteger(p.A)&&Number.isInteger(p.B))values.push(p.A-p.B);
+ const n=values.length;
+ const mean=n?values.reduce((a,v)=>a+v,0)/n:null;
+ if(!randomized)return {pairs:n,meanDifference:mean,pValue:null,message:'Descriptive paired difference only. Randomized experiment not confirmed.'};
+ if(n!==pairs.size)return {pairs:n,meanDifference:mean,pValue:null,message:'Incomplete matched blocks; reconcile before inference.'};
+ if(n<5||n>16)return {pairs:n,meanDifference:mean,pValue:null,message:'Exact sign-flip test available for 5–16 complete randomized matched blocks only.'};
+ const observed=Math.abs(values.reduce((a,v)=>a+v,0)),total=2**n;
+ let extreme=0;
+ for(let mask=0;mask<total;mask++){
+  let s=0;for(let i=0;i<n;i++)s+=((mask>>i)&1?1:-1)*values[i];
+  if(Math.abs(s)>=observed)extreme++;
+ }
+ return {pairs:n,meanDifference:mean,pValue:extreme/total,message:'Exact two-sided sign-flip randomization p-value, assuming preassigned independent random swaps within comparable matched blocks and no spillover. Not probability of causal lift; no inference if those assumptions fail.'};
+}
+function breakEven(fee,extra,margin){
+ for(const x of [fee,extra,margin])if(typeof x!=='number'||!Number.isFinite(x)||x<0)throw new Error('Enter nonnegative amounts');
+ return margin>0?Math.ceil((fee+extra)/margin):null;
+}
+
+const sample= COLUMNS.join(',')+'\n'+[
+'block1,A,40,10,2,19400,400,0,1000,500','block1,B,40,10,1,9700,200,0,500,500',
+'block2,A,60,20,3,29100,600,0,1500,500','block2,B,55,15,1,9700,200,0,500,500',
+'block3,A,35,8,1,9700,200,0,500,500','block3,B,35,8,1,9700,200,0,500,500',
+'block4,A,22,5,1,9700,200,0,500,500','block4,B,27,6,0,0,0,0,0,500',
+'block5,A,30,7,1,9700,200,0,500,500','block5,B,32,8,1,9700,200,0,500,500'
+].join('\n');
+const $=id=>document.getElementById(id), money=v=>v===null?'Unknown':new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(v/100),fmt=v=>v===null?'Unknown':new Intl.NumberFormat('en-AU',{maximumFractionDigits:2}).format(v),pct=v=>v===null?'Unknown':fmt(v)+'%';
+let synthetic=true;
+function run(){
+ const st=$('status'),out=$('output');try{
+  const rows=parseCsv($('csv').value),a=aggregate(rows),r=pairedAnalysis(rows,$('randomized').checked);
+  const metrics=[['Observed redirect requests','requests',fmt],['Checkout sessions','sessions',fmt],['Paid sessions','paid',fmt],['Gross paid receipts','gross_cents',money],['Payment fees','fees_cents',money],['Refunds','refunds_cents',money],['Variable delivery cost','delivery_cents',money],['Campaign costs','campaign_cents',money],['Contribution after supplied costs','contribution_cents',money],['Paid / checkout sessions','paid_per_session',pct],['Paid / redirect requests','paid_per_request',pct]];
+  $('table').replaceChildren();
+  for(const [label,key,formatter] of metrics){const tr=document.createElement('tr');for(const v of [label,formatter(a.A[key]),formatter(a.B[key])]){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('table').append(tr)}
+  $('pairs').textContent=String(r.pairs);$('difference').textContent=fmt(r.meanDifference);$('p-value').textContent=r.pValue===null?'Not tested':r.pValue.toFixed(4);$('inference').textContent=r.message;
+  $('mode').textContent=synthetic?'Synthetic example — not customer results':'User-entered aggregate data — not independently verified';st.className='subtle';st.textContent='Calculated '+rows.length+' aggregate rows.';out.hidden=false
+ }catch(e){st.className='error';st.textContent=e.message;out.hidden=true}
+}
+function calcBE(){try{const ids=['fee','extra','margin'];if(ids.some(id=>$(id).value.trim()===''))throw new Error('Enter all three amounts.');let n=breakEven(...ids.map(id=>Number($(id).value)));$('be-result').textContent=n===null?'No finite break-even at a zero contribution per order.':n+' additional fulfilled '+(n===1?'order':'orders')+' estimated to cover the entered costs. Actual contribution and causation must be verified.'}catch(e){$('be-result').textContent=e.message}}
+$('csv').addEventListener('input',()=>{synthetic=false;$('mode').textContent='Edited data — not independently verified';$('output').hidden=true});
+$('calculate').addEventListener('click',run);
+$('randomized').addEventListener('change',()=>{$('output').hidden=true});
+$('example').addEventListener('click',()=>{$('csv').value=sample;synthetic=true;$('randomized').checked=false;run()});
+$('clear').addEventListener('click',()=>{$('csv').value='';synthetic=false;$('randomized').checked=false;$('output').hidden=true;$('status').textContent='Cleared. Paste aggregate rows to calculate.';$('mode').textContent='No data entered'});
+$('be-calc').addEventListener('click',calcBE);
+$('csv').value=sample;run();calcBE();
+</script></body></html>
